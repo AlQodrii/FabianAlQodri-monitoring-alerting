@@ -1,0 +1,28 @@
+global:
+  resolve_timeout: 5m
+route:
+  receiver: 'telegram'
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 1h
+  routes:
+    - matchers:
+        - severity = "critical"
+      receiver: 'telegram'
+      group_wait: 0s
+      repeat_interval: 30m
+receivers:
+  - name: 'telegram'
+    telegram_configs:
+      - bot_token: '8625814470:AAFJ5Sl5_fxvtMGxcV8y3FWCkFVlajkq5hE'
+        chat_id: 6816649124 
+        send_resolved: true
+        parse_mode: 'HTML'
+inhibit_rules:
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal:
+      - instance
+

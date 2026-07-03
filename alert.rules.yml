@@ -1,0 +1,69 @@
+ groups:
+    - name: host.rules
+      rules:
+
+        - alert: HighCPUUsage
+          expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CPU usage tinggi di {{ $labels.instance }}"
+            description: "CPU usage mencapai {{ $value | printf \"%.1f\" }}%."
+
+        - alert: HighMemoryUsage
+          expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Memory usage tinggi di {{ $labels.instance }}"
+            description: "RAM usage mencapai {{ $value | printf \"%.1f\" }}%."
+
+        - alert: DiskSpaceLow
+          expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk hampir penuh di {{ $labels.instance }}"
+            description: "Penggunaan disk / mencapai {{ $value | printf \"%.1f\" }}%."
+
+    - name: container.rules
+      rules:
+
+        - alert: ContainerNotRunning
+          expr: absent(container_last_seen{name!=""}) or (time() - container_last_seen{name!=""}) > 60
+          for: 0m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Container tidak berjalan: {{ $labels.name }}"
+            description: "Container {{ $labels.name }} tidak terdeteksi > 60 detik."
+
+        - alert: ContainerHighMemory
+          expr: container_memory_usage_bytes{name!=""} > 536870912
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Container {{ $labels.name }} memakai RAM berlebih"
+            description: "Container {{ $labels.name }} menggunakan {{ $value | humanize }}B RAM."
+
+        - alert: HighNetworkTraffic
+          expr: rate(node_network_receive_bytes_total{device!="lo"}[1m]) > 52428800
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Network traffic tinggi di {{ $labels.instance }}"
+            description: "Interface {{ $labels.device }} menerima {{ $value | humanize }}B/s."
+
+        - alert: HighLoadAverage
+          expr: node_load1 > on(instance) 2 * count by(instance) (node_cpu_seconds_total{mode="idle"})
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Load average tinggi di {{ $labels.instance }}"
+            description: "Load average 1 menit mencapai {{ $value | printf \"%.2f\" }}."
